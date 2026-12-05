@@ -25,3 +25,5 @@ config/wireless
 dropbear/dropbear_*_host_key
 config/luci-wol
 config/luci_plugins
+config/dashboard
+config/fstab
