@@ -1,0 +1,58 @@
+From: Ricardo Pardini <ricardo@pardini.net>
+Subject: [PATCH] indirect: fix resize inode DIND layout
+
+The resize inode DIND block must map GDT block number N (modulo
+addresses-per-block) to the reserved GDT block backing it, as done by
+mke2fs and expected by the kernel (reserve_backup_gdb/add_new_gdb) and
+e2fsck. make_ext4fs wrapped the index modulo the reserved count instead,
+placing the last reserved block at DIND[0]. Online resize then fails with
+EINVAL as soon as a group with a backup superblock is added:
+
+  reserve_backup_gdb: reserved block 48 not at offset 47
+
+Fix the index, and size the inode from the last used DIND slot.
+
+diff --git a/indirect.c b/indirect.c
+index cd85a43..4bd4d69 100644
+--- a/indirect.c
++++ b/indirect.c
+@@ -430,7 +430,7 @@ void inode_attach_resize(struct ext4_inode *inode,
+ {
+ 	u32 block_len = block_allocation_len(alloc);
+ 	u32 superblocks = block_len / info.bg_desc_reserve_blocks;
+-	u32 i, j;
++	u32 i, j, r;
+ 	u64 blocks;
+ 	u64 size;
+ 
+@@ -454,11 +454,11 @@ void inode_attach_resize(struct ext4_inode *inode,
+ 			info.block_size * info.bg_desc_reserve_blocks,
+ 			get_block(alloc, 0));
+ 
+-	for (i = 0; i < info.bg_desc_reserve_blocks; i++) {
+-		int r = (i - aux_info.bg_desc_blocks) % info.bg_desc_reserve_blocks;
+-		if (r < 0)
+-			r += info.bg_desc_reserve_blocks;
+-
++	for (r = 0; r < info.bg_desc_reserve_blocks; r++) {
++		/* reserved GDT block r backs GDT block (bg_desc_blocks + r);
++		 * the kernel and e2fsprogs index the DIND block by GDT block
++		 * number modulo addresses-per-block, not modulo reserved count */
++		i = (aux_info.bg_desc_blocks + r) % (info.block_size / sizeof(u32));
+ 		dind_block_data[i] = get_block(alloc, r);
+ 
+ 		for (j = 1; j < superblocks; j++) {
+@@ -467,8 +467,12 @@ void inode_attach_resize(struct ext4_inode *inode,
+ 		}
+ 	}
+ 
++	u32 last_dind = aux_info.bg_desc_blocks + info.bg_desc_reserve_blocks - 1;
++	if (last_dind >= info.block_size / sizeof(u32))
++		last_dind = info.block_size / sizeof(u32) - 1;
++
+ 	u32 last_block = EXT4_NDIR_BLOCKS + aux_info.blocks_per_ind +
+-			aux_info.blocks_per_ind * (info.bg_desc_reserve_blocks - 1) +
++			aux_info.blocks_per_ind * last_dind +
+ 			superblocks - 2;
+ 
+ 	blocks = ((u64)block_len + 1) * info.block_size / 512;
