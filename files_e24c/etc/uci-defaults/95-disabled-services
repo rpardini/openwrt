@@ -1,0 +1,8 @@
+#!/bin/sh
+# Hand-maintained (no prod sync for this board); mirrors files_r5s/etc/uci-defaults/95-disabled-services.
+# The build enables every init script; this runs at first boot (S10 boot), before they start.
+# haproxy owns 80/443 (nginx installed but off), FRR owns routing (bird off), tailscale off.
+[ -x /etc/init.d/bird ] && /etc/init.d/bird disable
+[ -x /etc/init.d/nginx ] && /etc/init.d/nginx disable
+[ -x /etc/init.d/tailscale ] && /etc/init.d/tailscale disable
+exit 0
