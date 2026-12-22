@@ -87,6 +87,12 @@ config host
 	list tag 'pihole'
 
 config host
+	option name 'apple-t2-x86-2gbit-eth-usb'
+	option ip '192.168.66.12'
+	list mac '8c:ae:4c:dd:10:78'
+	option dns '1'
+
+config host
 	option name 'mixtile-edge2-eth'
 	option ip '192.168.66.14'
 	list mac 'ee:76:24:ac:78:a2'
@@ -137,6 +143,19 @@ config host
 	option dns '1'
 
 config host
+	option name 'mekotronics-r35-wifi'
+	option ip '192.168.66.23'
+	list mac 'fe:fd:fc:3f:c2:44'
+	option dns '1'
+
+config host
+	option name 'mekotronics-r35-eth'
+	option ip '192.168.66.24'
+	list mac 'd6:37:11:f5:6f:b1'
+	option dns '1'
+	list tag 'tink_pxelinux_http_rk3588ng'
+
+config host
 	option ip '192.168.66.25'
 	list mac '92:af:60:a4:82:d9'
 	option name 'aml-c400-plus-eth'
@@ -172,6 +191,12 @@ config host
 	option ip '192.168.66.33'
 	list mac '98:a3:16:7b:bc:d4'
 	option name 'Power-Strip-4-Gen4-X003'
+	option dns '1'
+
+config host
+	option name 'lamp-wiz-72e3ac-dining-table'
+	option ip '192.168.66.41'
+	list mac '98:77:d5:72:e3:ac'
 	option dns '1'
 
 config host
